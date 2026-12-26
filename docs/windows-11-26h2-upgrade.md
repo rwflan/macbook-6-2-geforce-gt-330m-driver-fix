@@ -54,6 +54,12 @@ The laptop showed a black screen after sign-in on an early start following the u
 
 Windows also blocks scripts from writing the two widgets values on this release: the per-user `TaskbarDa` and the `AllowNewsAndInterests` policy. Earlier versions of the apply script stopped there, before they disabled `nvsvc`. The script now leaves values that are already right alone, and warns and continues if a write is refused.
 
+## Installing the first updates
+
+The first cumulative update needed two rounds on the test machine. Windows Update reported success, but after the restart the build number had not changed and the System log showed error `0x800F0823`, which means the servicing stack had to be updated first. That restart installed the servicing stack. Installing the same update again then worked. It needed another restart, and Windows restarted once more by itself a few minutes after that. The build is then `26300.10251`.
+
+Check the build with `winver` after each restart, and keep checking for updates until nothing is offered.
+
 ## Restoring SSH
 
 Adding the `OpenSSH.Server` Windows capability hung on the test machine: the download finished, then `TiWorker.exe` used no more CPU. Microsoft's standalone package worked. From an elevated session:
@@ -65,6 +71,13 @@ Get-Service sshd
 ```
 
 The existing host keys and authorized keys in `C:\ProgramData\ssh` still worked.
+
+An `OpenSSH.Server` install that seems to have hung can still finish at a later restart. On the test machine the `sshd` service was missing after the next restart, and the capability showed as installed. Host keys and settings were kept. If `Get-Service sshd` finds nothing, create the service again from an elevated session:
+
+```powershell
+New-Service -Name sshd -BinaryPathName '"C:\Program Files\OpenSSH\sshd.exe"' -DisplayName "OpenSSH SSH Server" -StartupType Automatic
+Start-Service sshd
+```
 
 If a console window seems stuck and its title starts with "Select", someone clicked inside it and paused the program. Press Esc.
 
