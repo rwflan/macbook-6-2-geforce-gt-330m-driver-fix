@@ -53,6 +53,10 @@ The script does not disable TDR entirely, because that can turn recoverable hang
 - `Install-GT330M-StabilityFix.ps1`
 - `scripts/Apply-GT330M-StabilityFix.ps1`
 - `scripts/Restore-GT330M-StabilityFix.ps1`
+- `scripts/Test-GT330M-StabilityFix.ps1`
+- `scripts/Start-Windows11Upgrade.ps1`
+- `scripts/Repair-AfterWindowsUpgrade.ps1`
+- `scripts/Hide-GT330M-DriverUpdate.ps1`
 - `scripts/Collect-GT330M-Evidence.ps1`
 - `scripts/Install-BootCamp5033-AppleComponents.ps1`
 - `scripts/Remove-BootCamp5033-AppleComponents.ps1`
@@ -60,6 +64,15 @@ The script does not disable TDR entirely, because that can turn recoverable hang
 - `scripts/Run-Apply-GT330M-StabilityFix.cmd`
 - `scripts/Run-Restore-GT330M-StabilityFix.cmd`
 - `docs/model-compatibility-analysis.md`
+- `docs/windows-11-26h2-upgrade.md`
+
+## Upgrading Windows
+
+This laptop can run Windows 11 26H2, but the upgrade has to be started by hand, and it removes part of this fix. Follow `docs/windows-11-26h2-upgrade.md`. After any feature upgrade, run this from an elevated session before installing updates, then restart:
+
+```powershell
+.\scripts\Repair-AfterWindowsUpgrade.ps1
+```
 
 ## Similar Model Feasibility
 
@@ -121,6 +134,12 @@ Set-ExecutionPolicy -Scope Process Bypass -Force
 ```
 
 You can also use `scripts\Run-Restore-GT330M-StabilityFix.cmd`.
+
+Check that the settings are still in place, without changing anything:
+
+```powershell
+.\scripts\Test-GT330M-StabilityFix.ps1
+```
 
 Collect evidence after a repro:
 

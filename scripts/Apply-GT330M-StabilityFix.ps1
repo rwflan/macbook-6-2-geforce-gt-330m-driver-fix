@@ -237,6 +237,32 @@ function Set-RegistryDword {
     New-ItemProperty -Path $Path -Name $Name -PropertyType DWord -Value $Value -Force | Out-Null
 }
 
+# Windows 11 26H2 refuses scripted writes to the widgets values, even from an
+# elevated session. Those values are cosmetic here, so a
+# refusal must not stop the rest of the fix from being applied.
+function Set-ProtectedDword {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Path,
+        [Parameter(Mandatory = $true)]
+        [string]$Name,
+        [Parameter(Mandatory = $true)]
+        [int]$Value
+    )
+
+    $current = Get-ItemProperty -Path $Path -Name $Name -ErrorAction SilentlyContinue
+    if ($null -ne $current -and $current.$Name -eq $Value) {
+        return
+    }
+
+    try {
+        Set-RegistryDword -Path $Path -Name $Name -Value $Value
+    }
+    catch [System.UnauthorizedAccessException], [System.Security.SecurityException] {
+        Write-Warning "Windows blocked the write to $Path\$Name. Continuing without it."
+    }
+}
+
 function Set-RegistryExpandString {
     param(
         [Parameter(Mandatory = $true)]
@@ -385,13 +411,17 @@ if ($PSCmdlet.ShouldProcess("current user desktop effects", "disable transparenc
 }
 
 if ($PSCmdlet.ShouldProcess("current user taskbar search surface", "reduce search-box compositing and dynamic highlights")) {
-    Set-RegistryDword -Path $searchKey -Name "SearchboxTaskbarMode" -Value 1
+    # 0 hides taskbar search completely, which is lighter still, so leave it alone.
+    $searchMode = Get-ItemProperty -Path $searchKey -Name "SearchboxTaskbarMode" -ErrorAction SilentlyContinue
+    if ($null -eq $searchMode -or $searchMode.SearchboxTaskbarMode -ne 0) {
+        Set-RegistryDword -Path $searchKey -Name "SearchboxTaskbarMode" -Value 1
+    }
     Set-RegistryDword -Path $searchSettingsKey -Name "IsDynamicSearchBoxEnabled" -Value 0
 }
 
 if ($PSCmdlet.ShouldProcess("widgets and news surfaces", "disable the taskbar Widgets entry point and stop the Widgets host")) {
-    Set-RegistryDword -Path $explorerAdvancedKey -Name "TaskbarDa" -Value 0
-    Set-RegistryDword -Path $widgetsPolicyKey -Name "AllowNewsAndInterests" -Value 0
+    Set-ProtectedDword -Path $explorerAdvancedKey -Name "TaskbarDa" -Value 0
+    Set-ProtectedDword -Path $widgetsPolicyKey -Name "AllowNewsAndInterests" -Value 0
     Get-Process -Name "Widgets" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 }
 

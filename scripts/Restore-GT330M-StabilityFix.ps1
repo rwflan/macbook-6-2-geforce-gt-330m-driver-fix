@@ -60,6 +60,24 @@ function Set-RegistryString {
     New-ItemProperty -Path $Path -Name $Name -PropertyType String -Value $Value -Force | Out-Null
 }
 
+# Windows 11 26H2 refuses scripted changes to the widgets values. They are
+# cosmetic, so a refusal must not stop the rest of the restore.
+function Invoke-ProtectedWrite {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Target,
+        [Parameter(Mandatory = $true)]
+        [scriptblock]$Action
+    )
+
+    try {
+        & $Action
+    }
+    catch [System.UnauthorizedAccessException], [System.Security.SecurityException] {
+        Write-Warning "Windows blocked the change to $Target. Continuing without it."
+    }
+}
+
 function Restore-DwordRegistryValues {
     param(
         [Parameter(Mandatory = $true)]
@@ -291,18 +309,18 @@ if ($savedUserRegistryValues.ContainsKey("ExplorerAdvanced")) {
     if ($null -ne $property) {
         $value = $property.Value
         if ($PSCmdlet.ShouldProcess($explorerAdvancedKey, "restore TaskbarDa")) {
-            New-ItemProperty -Path $explorerAdvancedKey -Name "TaskbarDa" -PropertyType DWord -Value ([int]$value) -Force | Out-Null
+            Invoke-ProtectedWrite -Target "$explorerAdvancedKey\TaskbarDa" -Action { New-ItemProperty -Path $explorerAdvancedKey -Name "TaskbarDa" -PropertyType DWord -Value ([int]$value) -Force | Out-Null }
         }
     }
     elseif (Get-ItemProperty -Path $explorerAdvancedKey -Name "TaskbarDa" -ErrorAction SilentlyContinue) {
         if ($PSCmdlet.ShouldProcess($explorerAdvancedKey, "remove TaskbarDa")) {
-            Remove-ItemProperty -Path $explorerAdvancedKey -Name "TaskbarDa" -ErrorAction Stop
+            Invoke-ProtectedWrite -Target "$explorerAdvancedKey\TaskbarDa" -Action { Remove-ItemProperty -Path $explorerAdvancedKey -Name "TaskbarDa" -ErrorAction Stop }
         }
     }
 }
 elseif (Get-ItemProperty -Path $explorerAdvancedKey -Name "TaskbarDa" -ErrorAction SilentlyContinue) {
     if ($PSCmdlet.ShouldProcess($explorerAdvancedKey, "remove TaskbarDa")) {
-        Remove-ItemProperty -Path $explorerAdvancedKey -Name "TaskbarDa" -ErrorAction Stop
+        Invoke-ProtectedWrite -Target "$explorerAdvancedKey\TaskbarDa" -Action { Remove-ItemProperty -Path $explorerAdvancedKey -Name "TaskbarDa" -ErrorAction Stop }
     }
 }
 
@@ -386,18 +404,18 @@ if ($savedPolicyRegistryValues.ContainsKey("Dsh")) {
     if ($null -ne $property) {
         $value = $property.Value
         if ($PSCmdlet.ShouldProcess($widgetsPolicyKey, "restore AllowNewsAndInterests")) {
-            New-ItemProperty -Path $widgetsPolicyKey -Name "AllowNewsAndInterests" -PropertyType DWord -Value ([int]$value) -Force | Out-Null
+            Invoke-ProtectedWrite -Target "$widgetsPolicyKey\AllowNewsAndInterests" -Action { New-ItemProperty -Path $widgetsPolicyKey -Name "AllowNewsAndInterests" -PropertyType DWord -Value ([int]$value) -Force | Out-Null }
         }
     }
     elseif (Get-ItemProperty -Path $widgetsPolicyKey -Name "AllowNewsAndInterests" -ErrorAction SilentlyContinue) {
         if ($PSCmdlet.ShouldProcess($widgetsPolicyKey, "remove AllowNewsAndInterests")) {
-            Remove-ItemProperty -Path $widgetsPolicyKey -Name "AllowNewsAndInterests" -ErrorAction Stop
+            Invoke-ProtectedWrite -Target "$widgetsPolicyKey\AllowNewsAndInterests" -Action { Remove-ItemProperty -Path $widgetsPolicyKey -Name "AllowNewsAndInterests" -ErrorAction Stop }
         }
     }
 }
 elseif (Get-ItemProperty -Path $widgetsPolicyKey -Name "AllowNewsAndInterests" -ErrorAction SilentlyContinue) {
     if ($PSCmdlet.ShouldProcess($widgetsPolicyKey, "remove AllowNewsAndInterests")) {
-        Remove-ItemProperty -Path $widgetsPolicyKey -Name "AllowNewsAndInterests" -ErrorAction Stop
+        Invoke-ProtectedWrite -Target "$widgetsPolicyKey\AllowNewsAndInterests" -Action { Remove-ItemProperty -Path $widgetsPolicyKey -Name "AllowNewsAndInterests" -ErrorAction Stop }
     }
 }
 
