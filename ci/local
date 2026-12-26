@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Merge gate: every PowerShell script parses, stays ASCII (Windows PowerShell 5.1
+# misreads UTF-8 without a BOM), and every script the docs name exists.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.local/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
+
+command -v pwsh >/dev/null || { echo "pwsh is required" >&2; exit 1; }
+
+pwsh -NoProfile -NonInteractive -Command '
+$failed = $false
+$files = @(Get-ChildItem -Path . -Recurse -Filter *.ps1 -File)
+if ($files.Count -eq 0) { Write-Host "No scripts found"; exit 1 }
+foreach ($file in $files) {
+    $errors = $null
+    [void][Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$errors)
+    foreach ($problem in $errors) {
+        $failed = $true
+        Write-Host "$($file.Name):$($problem.Extent.StartLineNumber): $($problem.Message)"
+    }
+    if ([IO.File]::ReadAllText($file.FullName) -match "[^\x00-\x7F]") {
+        $failed = $true
+        Write-Host "$($file.Name): contains non-ASCII characters"
+    }
+}
+if ($failed) { exit 1 }
+Write-Host "$($files.Count) scripts parse"
+'
+
+missing=0
+while read -r name; do
+  if ! find . -name "$name" -not -path './.git/*' | grep -q .; then
+    echo "The docs name $name, which does not exist" >&2
+    missing=1
+  fi
+done < <(grep -ohE '[A-Za-z0-9-]+\.(ps1|cmd)' README.md docs/*.md | sort -u)
+[ "$missing" -eq 0 ]
+echo "ci/local passed"
