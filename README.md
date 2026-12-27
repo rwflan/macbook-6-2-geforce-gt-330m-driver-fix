@@ -57,12 +57,14 @@ The script does not disable TDR entirely, because that can turn recoverable hang
 - `scripts/Start-Windows11Upgrade.ps1`
 - `scripts/Repair-AfterWindowsUpgrade.ps1`
 - `scripts/Hide-GT330M-DriverUpdate.ps1`
+- `scripts/Repair-DarkScreen.ps1`
 - `scripts/Collect-GT330M-Evidence.ps1`
 - `scripts/Install-BootCamp5033-AppleComponents.ps1`
 - `scripts/Remove-BootCamp5033-AppleComponents.ps1`
 - `scripts/Restore-BootCampInputSupport.ps1`
 - `scripts/Run-Apply-GT330M-StabilityFix.cmd`
 - `scripts/Run-Restore-GT330M-StabilityFix.cmd`
+- `docs/dark-screen-backlight.md`
 - `docs/model-compatibility-analysis.md`
 - `docs/windows-11-26h2-upgrade.md`
 
@@ -73,6 +75,18 @@ This laptop can run Windows 11 26H2, but the upgrade has to be started by hand, 
 ```powershell
 .\scripts\Repair-AfterWindowsUpgrade.ps1
 ```
+
+## Screen Goes Black After Sign-in
+
+If the desktop appears and the screen then goes black while Windows keeps running, the backlight is probably off. `Bootcamp.exe` starts a little after sign-in and sets the panel to its saved brightness. A saved value of `0` turns the backlight off, and turning brightness all the way down with the keyboard saves `0`.
+
+To get the picture back straight away, press the brightness-up key. To stop it happening again, run this from an elevated session, or over SSH while the screen is black:
+
+```powershell
+.\scripts\Repair-DarkScreen.ps1
+```
+
+It turns the backlight on, replaces the saved `0`, and adds a sign-in task that replaces a saved `0` before Boot Camp reads it. `-Remove` deletes the task. See `docs/dark-screen-backlight.md` for the evidence.
 
 ## Similar Model Feasibility
 
