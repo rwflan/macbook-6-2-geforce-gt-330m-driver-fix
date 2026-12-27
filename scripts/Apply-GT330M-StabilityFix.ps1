@@ -334,7 +334,13 @@ function Set-PowerSettingIndex {
     )
 
     powercfg /SETACVALUEINDEX SCHEME_CURRENT $Subgroup $Setting $ACValue | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not set $Subgroup/$Setting on AC power (powercfg exit $LASTEXITCODE)."
+    }
     powercfg /SETDCVALUEINDEX SCHEME_CURRENT $Subgroup $Setting $DCValue | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not set $Subgroup/$Setting on battery power (powercfg exit $LASTEXITCODE)."
+    }
 }
 
 function Backup-And-QuarantineFile {
@@ -369,7 +375,7 @@ if ($PSCmdlet.ShouldProcess("power plan", "switch to High performance and disabl
     powercfg /SETACTIVE SCHEME_MIN | Out-Null
     powercfg /SETACVALUEINDEX SCHEME_CURRENT SUB_PCIEXPRESS ASPM 0 | Out-Null
     powercfg /SETDCVALUEINDEX SCHEME_CURRENT SUB_PCIEXPRESS ASPM 0 | Out-Null
-    Set-PowerSettingIndex -Subgroup SUB_VIDEO -Setting VIDEOIDLE -ACValue 0 -DCValue 0
+    Set-PowerSettingIndex -Subgroup SUB_VIDEO -Setting VIDEOIDLE -ACValue 600 -DCValue 120
     Set-PowerSettingIndex -Subgroup SUB_SLEEP -Setting STANDBYIDLE -ACValue 0 -DCValue 0
     Set-PowerSettingIndex -Subgroup SUB_SLEEP -Setting HYBRIDSLEEP -ACValue 0 -DCValue 0
     Set-PowerSettingIndex -Subgroup SUB_SLEEP -Setting HIBERNATEIDLE -ACValue 0 -DCValue 0
