@@ -29,7 +29,8 @@ The working assumption is that the failure is driven by display and power-state 
 - Backs up the current graphics-driver registry state and active power scheme
 - Switches to the `High performance` plan
 - Disables PCIe Link State Power Management on AC and battery
-- Disables display idle, hibernation, hybrid sleep, and wake-timer triggers that can expose the failing path
+- Turns the display off after 10 minutes idle on AC power and 2 minutes idle on battery
+- Disables automatic sleep, hibernation, hybrid sleep, and wake timers
 - Preserves lid-close and hardware button behavior
 - Sets more forgiving TDR thresholds:
   - `TdrDelay = 20`
