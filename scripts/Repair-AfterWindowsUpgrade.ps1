@@ -3,8 +3,8 @@
 Puts the GT 330M setup back after a Windows feature upgrade.
 
 .DESCRIPTION
-Hides the Windows Update GT 330M driver, re-applies the stability fix, then
-checks the result. Run it elevated, as the user who signs in on the laptop,
+Hides the Windows Update GT 330M driver, re-applies the stability fix, makes
+sure Boot Camp cannot start with the backlight off, then checks the result. Run it elevated, as the user who signs in on the laptop,
 because some settings are per user. Restart afterwards.
 #>
 [CmdletBinding()]
@@ -22,5 +22,12 @@ catch {
 }
 
 & (Join-Path $PSScriptRoot "Apply-GT330M-StabilityFix.ps1")
+try {
+    & (Join-Path $PSScriptRoot "Repair-DarkScreen.ps1")
+}
+catch {
+    Write-Warning "Could not set up the backlight guard: $($_.Exception.Message)"
+}
+
 & (Join-Path $PSScriptRoot "Test-GT330M-StabilityFix.ps1")
 exit $LASTEXITCODE

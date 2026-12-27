@@ -68,6 +68,13 @@ if ($driver) {
     Write-Result -Ok ($driver.DriverVersion -eq "9.18.13.4181") -Text "GT 330M driver $($driver.DriverVersion) (validated 9.18.13.4181)"
 }
 
+$brightness = Get-ItemProperty -Path "HKCU:\Software\Apple Inc.\Brightness" -Name lastBrightness -ErrorAction SilentlyContinue
+if ($brightness) {
+    Write-Result -Ok ($brightness.lastBrightness -gt 0) -Text "Boot Camp saved brightness = $($brightness.lastBrightness) (0 turns the backlight off at sign-in)"
+}
+$guard = Get-ScheduledTask -TaskName "GT330M Backlight Guard" -ErrorAction SilentlyContinue
+Write-Result -Ok ($null -ne $guard -and $guard.State -ne "Disabled") -Text "backlight guard task is installed and enabled"
+
 if ($drift -gt 0) {
     Write-Output "$drift setting(s) drifted. Run scripts\Repair-AfterWindowsUpgrade.ps1 and restart."
     exit 1

@@ -50,7 +50,7 @@ Then restart. `Test-GT330M-StabilityFix.ps1` repeats the check at any time witho
 | OpenSSH server | Removed | See below |
 | GT 330M driver `9.18.13.4181`, power plan, sign-in policies | Kept | Nothing to do |
 
-The laptop showed a black screen after sign-in on an early start following the upgrade, before these settings were put back. No bug check, `Display` 4101 event or new live kernel report was recorded, so the cause is not proven.
+The laptop showed a black screen after sign-in on an early start following the upgrade, before these settings were put back. Putting them back did not cure it: the cause was a saved Boot Camp brightness of 0, which turns the backlight off. `Repair-AfterWindowsUpgrade.ps1` now fixes that too. See `docs/dark-screen-backlight.md`.
 
 Windows also blocks scripts from writing the two widgets values on this release: the per-user `TaskbarDa` and the `AllowNewsAndInterests` policy. Earlier versions of the apply script stopped there, before they disabled `nvsvc`. The script now leaves values that are already right alone, and warns and continues if a write is refused.
 
